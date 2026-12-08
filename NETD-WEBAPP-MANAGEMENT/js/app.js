@@ -9820,7 +9820,7 @@ const App = {
                     </td>
                     <td class="font-bold">
                       <div>${t.description || '-'}</div>
-                      ${t.notes ? `<div class="text-[11px] font-normal text-amber-300/80 mt-0.5"><i class="fa-solid fa-note-sticky mr-1"></i>${t.notes}</div>` : ''}
+                      ${this.txTab !== 'income' && t.notes ? `<div class="text-[11px] font-normal text-amber-300/80 mt-0.5"><i class="fa-solid fa-note-sticky mr-1"></i>${t.notes}</div>` : ''}
                     </td>
                     <td class="font-mono text-xs">
                       ${t.refDoc ? `

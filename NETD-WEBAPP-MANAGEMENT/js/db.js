@@ -3391,7 +3391,7 @@ class DatabaseManager {
           refDoc: doc.docNumber,
           description: doc.docType === 'pos' ? `ບິນຂາຍໜ້າຮ້ານ POS: ${doc.docNumber}` : `ຮັບເງິນຕາມໃບເກັບເງິນ ${doc.docNumber} (${doc.customerName})`,
           paymentMethod: doc.paymentMethod || 'ເງີນໂອນ (Transfer)',
-          notes: doc.notes || '',
+          notes: '',
           recordedBy: doc.createdBy || 'Admin'
         });
       }
@@ -3444,7 +3444,6 @@ class DatabaseManager {
             tx.amount = doc.grandTotal || doc.totalAmount || tx.amount;
             tx.profit = Math.round(calcProfit);
             tx.date = doc.date || tx.date;
-            if (doc.notes) tx.notes = doc.notes;
             if (doc.paymentMethod) tx.paymentMethod = doc.paymentMethod;
             this.syncRecordToRemote('transactions', tx);
           } else {
@@ -3457,7 +3456,7 @@ class DatabaseManager {
               refDoc: doc.docNumber,
               description: doc.docType === 'pos' ? `ບິນຂາຍໜ້າຮ້ານ POS: ${doc.docNumber}` : `ຮັບເງິນຕາມໃບເກັບເງິນ ${doc.docNumber} (${doc.customerName})`,
               paymentMethod: doc.paymentMethod || 'ເງີນໂອນ (Transfer)',
-              notes: doc.notes || '',
+              notes: '',
               recordedBy: doc.createdBy || 'Admin'
             });
           }
