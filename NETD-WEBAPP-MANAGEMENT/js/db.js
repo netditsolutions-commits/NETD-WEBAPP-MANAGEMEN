@@ -258,6 +258,13 @@ function toSnakeForRemote(table, record) {
     if (snake.valid_until && !snake.due_date) {
       snake.due_date = snake.valid_until;
     }
+    if (snake.expected_date && !snake.due_date) {
+      snake.due_date = snake.expected_date;
+    }
+    if (snake.date) {
+      snake.doc_date = snake.date;
+    }
+    if (snake.due_date === '') snake.due_date = null;
     if (!snake.customer_id) snake.customer_id = 'cust_walk_in';
     if (!snake.customer_name) snake.customer_name = 'ລູກຄ້າທົ່ວໄປ';
     if (!snake.type && snake.doc_type) snake.type = snake.doc_type;
@@ -268,6 +275,7 @@ function toSnakeForRemote(table, record) {
 
     // Delete non-standard schema columns so Supabase never throws PGRST204
     delete snake.valid_until;
+    delete snake.expected_date;
     delete snake.shipping_cost;
     delete snake.supplier_id;
     delete snake.supplier_name;
@@ -282,6 +290,7 @@ function toSnakeForRemote(table, record) {
       snake.items_json = typeof record.items === 'string' ? record.items : JSON.stringify(record.items);
     }
     delete snake.items;
+    if (snake.expected_date === '') snake.expected_date = null;
     if (snake.total_amount === undefined && snake.grand_total !== undefined) snake.total_amount = snake.grand_total;
     if (snake.grand_total === undefined && snake.total_amount !== undefined) snake.grand_total = snake.total_amount;
     delete snake.grand_total;
@@ -3215,8 +3224,15 @@ class DatabaseManager {
           this.data.documents[dIdx].grandTotal = updated.totalAmount;
           this.data.documents[dIdx].totalAmount = updated.totalAmount;
         }
-        if (updated.notes) this.data.documents[dIdx].notes = updated.notes;
-        if (updated.orderDate) this.data.documents[dIdx].date = updated.orderDate;
+        if (updated.notes !== undefined) this.data.documents[dIdx].notes = updated.notes;
+        if (updated.orderDate) {
+          this.data.documents[dIdx].date = updated.orderDate;
+          this.data.documents[dIdx].docDate = updated.orderDate;
+        }
+        if (updated.expectedDate !== undefined) {
+          this.data.documents[dIdx].dueDate = updated.expectedDate || null;
+          this.data.documents[dIdx].expectedDate = updated.expectedDate || null;
+        }
         if (updated.items) this.data.documents[dIdx].items = updated.items;
         this.data.documents[dIdx]._localModifiedAt = Date.now();
         this.syncRecordToRemote('documents', this.data.documents[dIdx]);
@@ -3411,6 +3427,7 @@ class DatabaseManager {
       if (updated.docNumber) this.unmarkDeleted(updated.docNumber);
       updated._localModifiedAt = Date.now();
       const prevDoc = this.data.documents[idx];
+      if (updated.date) updated.docDate = updated.date;
       this.data.documents[idx] = { ...prevDoc, ...updated };
       const doc = this.data.documents[idx];
 
@@ -3466,14 +3483,18 @@ class DatabaseManager {
         }
       }
 
-      // Auto-sync PO status if editing a PO document
+      // Auto-sync PO status & dates if editing a PO document
       if (doc.docType === 'po' || (doc.docNumber && doc.docNumber.startsWith('PO-'))) {
         const pIdx = this.data.purchaseOrders.findIndex(p => p.id === id || p.poNumber === doc.docNumber);
         if (pIdx !== -1) {
           if (updated.status) this.data.purchaseOrders[pIdx].status = updated.status;
           if (updated.grandTotal) this.data.purchaseOrders[pIdx].totalAmount = updated.grandTotal;
-          if (updated.notes) this.data.purchaseOrders[pIdx].notes = updated.notes;
+          if (updated.notes !== undefined) this.data.purchaseOrders[pIdx].notes = updated.notes;
           if (updated.date) this.data.purchaseOrders[pIdx].orderDate = updated.date;
+          if (updated.expectedDate !== undefined || updated.dueDate !== undefined) {
+            this.data.purchaseOrders[pIdx].expectedDate = updated.expectedDate || updated.dueDate || null;
+          }
+          this.syncRecordToRemote('purchase_orders', this.data.purchaseOrders[pIdx]);
         }
       }
 

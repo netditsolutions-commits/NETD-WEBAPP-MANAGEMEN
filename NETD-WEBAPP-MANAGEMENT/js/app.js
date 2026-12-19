@@ -4478,9 +4478,15 @@ const App = {
       title: `ແກ້ໄຂ PO: ${po.poNumber}`,
       html: `
         <div class="space-y-3 text-left text-xs">
-          <div>
-            <label class="block mb-1 font-bold">ວັນທີສັ່ງຊື້</label>
-            <input type="date" id="edit-po-date" class="glass-input w-full" value="${po.orderDate}">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block mb-1 font-bold">ວັນທີສັ່ງຊື້</label>
+              <input type="date" id="edit-po-date" class="glass-input w-full" value="${po.orderDate || ''}">
+            </div>
+            <div>
+              <label class="block mb-1 font-bold">ກຳນົດສົ່ງ (Expected Date)</label>
+              <input type="date" id="edit-po-expected-date" class="glass-input w-full" value="${po.expectedDate || po.dueDate || ''}">
+            </div>
           </div>
           <div>
             <label class="block mb-1 font-bold">ສະຖານະ PO</label>
@@ -4506,6 +4512,7 @@ const App = {
       customClass: { popup: 'swal-glass' },
       preConfirm: () => ({
         orderDate: document.getElementById('edit-po-date')?.value,
+        expectedDate: document.getElementById('edit-po-expected-date')?.value || null,
         status: document.getElementById('edit-po-status')?.value,
         shippingCost: parseFloat(document.getElementById('edit-po-ship')?.value || '0'),
         notes: document.getElementById('edit-po-notes')?.value
@@ -5789,10 +5796,14 @@ const App = {
       title: 'ເປີດ Job ວຽກໄອທີ / ແປງຄອມໃໝ່',
       html: `
         <div class="space-y-3 text-left text-xs">
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-3 gap-3">
             <div>
               <label class="block mb-1 font-bold">ເລກທີ Job</label>
               <input type="text" id="job-code" class="glass-input w-full font-mono font-bold" value="${newCode}" readonly>
+            </div>
+            <div>
+              <label class="block mb-1 font-bold">ວັນທີຮັບເຄື່ອງ</label>
+              <input type="date" id="job-received-date" class="glass-input w-full" value="${new Date().toISOString().split('T')[0]}">
             </div>
             <div>
               <label class="block mb-1 font-bold">ປະເພດວຽກ *</label>
@@ -5859,6 +5870,7 @@ const App = {
         return {
           jobCode: document.getElementById('job-code')?.value,
           jobType: document.getElementById('job-type')?.value,
+          receivedDate: document.getElementById('job-received-date')?.value || new Date().toISOString().split('T')[0],
           customerName: custName,
           customerPhone: phone,
           deviceModel: document.getElementById('job-model')?.value || '-',
@@ -5892,7 +5904,11 @@ const App = {
       title: `ແກ້ໄຂ Job: ${j.jobCode}`,
       html: `
         <div class="space-y-3 text-left text-xs">
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block mb-1 font-bold">ວັນທີຮັບເຄື່ອງ</label>
+              <input type="date" id="edit-job-received-date" class="glass-input w-full" value="${(j.receivedDate || '').slice(0, 10)}">
+            </div>
             <div>
               <label class="block mb-1 font-bold">ປະເພດວຽກ</label>
               <select id="edit-job-type" class="glass-input w-full">${catOptions}</select>
@@ -5939,6 +5955,7 @@ const App = {
         const techId = document.getElementById('edit-job-tech')?.value;
         const tech = window.db.getEmployees().find(e => e.id === techId);
         return {
+          receivedDate: document.getElementById('edit-job-received-date')?.value || j.receivedDate,
           jobType: document.getElementById('edit-job-type')?.value || j.jobType,
           status: document.getElementById('edit-job-status')?.value,
           serviceFee: parseFloat(document.getElementById('edit-job-fee')?.value || '0'),
@@ -7158,10 +7175,14 @@ const App = {
       title: 'ບີນຂາຍໜ້າຮ້ານ (POS Checkout)',
       html: `
         <div class="space-y-3 text-left text-xs">
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-3 gap-3">
             <div>
               <label class="block mb-1 font-bold">ເລກທີໃບຮັບເງິນ POS</label>
               <input type="text" id="pos-num" class="glass-input w-full font-mono font-bold" value="${newDocNumber}" readonly>
+            </div>
+            <div>
+              <label class="block mb-1 font-bold">ວັນທີອອກບິນ</label>
+              <input type="date" id="pos-date" class="glass-input w-full" value="${new Date().toISOString().split('T')[0]}">
             </div>
             <div>
               <label class="block mb-1 font-bold">ຊື່ລູກຄ້າ</label>
@@ -7300,7 +7321,7 @@ const App = {
           type: 'pos',
           customerId: 'cust_walk_in',
           customerName: customerName || 'ລູກຄ້າທົ່ວໄປ',
-          date: new Date().toISOString().split('T')[0],
+          date: document.getElementById('pos-date')?.value || new Date().toISOString().split('T')[0],
           grandTotal: total,
           subtotal: total,
           totalAmount: total,
@@ -7657,7 +7678,7 @@ const App = {
       title: 'ສ້າງໃບສັ່ງຊື້ສິນຄ້າ (Purchase Order - PO)',
       html: `
         <div class="space-y-3 text-left text-xs">
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-3 gap-3">
             <div>
               <label class="block mb-1 font-bold">ເລກທີໃບສັ່ງຊື້ (PO Number)</label>
               <input type="text" id="new-po-num" class="glass-input w-full font-mono font-bold" value="${newPoNumber}" readonly>
@@ -7665,6 +7686,10 @@ const App = {
             <div>
               <label class="block mb-1 font-bold">ວັນທີສັ່ງຊື້</label>
               <input type="date" id="new-po-date" class="glass-input w-full" value="${new Date().toISOString().split('T')[0]}">
+            </div>
+            <div>
+              <label class="block mb-1 font-bold">ກຳນົດສົ່ງ (Expected Date)</label>
+              <input type="date" id="new-po-expected-date" class="glass-input w-full" value="${new Date(Date.now() + 7*86400000).toISOString().split('T')[0]}">
             </div>
           </div>
 
@@ -7785,7 +7810,7 @@ const App = {
           supplierId: supId,
           supplierName: sup ? sup.name : 'Supplier',
           orderDate: document.getElementById('new-po-date')?.value,
-          expectedDate: new Date(Date.now() + 7*86400000).toISOString().split('T')[0],
+          expectedDate: document.getElementById('new-po-expected-date')?.value || null,
           shippingCost: shipping,
           totalAmount: grandTotal,
           items: window._poItems,
@@ -8556,6 +8581,23 @@ const App = {
     }
 
     const hasItems = window._editDocItems && window._editDocItems.length > 0;
+    const isPoDoc = d.docType === 'po' || (d.docNumber && d.docNumber.startsWith('PO-'));
+    const hasDueDate = d.docType === 'quotation' || d.docType === 'invoice' || isPoDoc;
+    const dateFieldLabel = d.docType === 'quotation'
+      ? 'ວັນທີອອກໃບສະເໜີ'
+      : d.docType === 'invoice'
+        ? 'ວັນທີອອກໃບເກັບເງິນ'
+        : d.docType === 'delivery'
+          ? 'ວັນທີຈັດສົ່ງ'
+          : isPoDoc
+            ? 'ວັນທີສັ່ງຊື້'
+            : 'ວັນທີອອກເອກະສານ';
+    const dueDateFieldLabel = d.docType === 'quotation'
+      ? 'ກຳນົດໃຊ້ໄດ້ເຖິງ (Valid Until)'
+      : d.docType === 'invoice'
+        ? 'ກຳນົດຊຳລະເຖິງ (Due Date)'
+        : 'ກຳນົດສົ່ງ (Expected Date)';
+    const currentDueDate = (d.dueDate || d.validUntil || d.expectedDate || '').slice(0, 10);
 
     Swal.fire({
       title: `ແກ້ໄຂເອກະສານ: ${d.docNumber}`,
@@ -8566,11 +8608,17 @@ const App = {
             <label class="block mb-1 font-bold">ຊື່ລູກຄ້າ / ຜູ້ຕິດຕໍ່</label>
             <input type="text" id="edit-doc-cust" class="glass-input w-full font-bold" value="${d.customerName || ''}">
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid ${hasDueDate ? 'grid-cols-3' : 'grid-cols-2'} gap-3">
             <div>
-              <label class="block mb-1 font-bold">ວັນທີ</label>
-              <input type="date" id="edit-doc-date" class="glass-input w-full" value="${d.date}">
+              <label class="block mb-1 font-bold">${dateFieldLabel}</label>
+              <input type="date" id="edit-doc-date" class="glass-input w-full" value="${(d.date || '').slice(0, 10)}">
             </div>
+            ${hasDueDate ? `
+              <div>
+                <label class="block mb-1 font-bold ${d.docType === 'invoice' ? 'text-rose-300' : 'text-sky-300'}">${dueDateFieldLabel}</label>
+                <input type="date" id="edit-doc-due-date" class="glass-input w-full" value="${currentDueDate}">
+              </div>
+            ` : ''}
             <div>
               <label class="block mb-1 font-bold">ສະຖານະ</label>
               <select id="edit-doc-status" class="glass-input w-full">
@@ -8686,6 +8734,12 @@ const App = {
           items: itemsList,
           notes: this.getRichEditorValue('edit-doc-notes')
         };
+        if (hasDueDate) {
+          const dueVal = document.getElementById('edit-doc-due-date')?.value || null;
+          payload.dueDate = dueVal;
+          if (d.docType === 'quotation') payload.validUntil = dueVal;
+          if (isPoDoc) payload.expectedDate = dueVal;
+        }
         if (d.docType === 'quotation') {
           payload.termsConditions = this.getRichEditorValue('edit-doc-terms');
         }
@@ -10351,10 +10405,17 @@ const App = {
               <span class="opacity-70 block text-[11px]">ວັນທີອອກເອກະສານ:</span>
               <strong>${doc.date || '-'}</strong>
             </div>
-            <div>
-              <span class="opacity-70 block text-[11px]">ກຳນົດຊຳລະ:</span>
-              <strong>${doc.dueDate || doc.date || '-'}</strong>
-            </div>
+            ${isQuotation ? `
+              <div>
+                <span class="opacity-70 block text-[11px]">ກຳນົດໃຊ້ໄດ້ເຖິງ:</span>
+                <strong class="text-sky-300">${doc.dueDate || doc.validUntil || '-'}</strong>
+              </div>
+            ` : isInvoice ? `
+              <div>
+                <span class="opacity-70 block text-[11px]">ກຳນົດຊຳລະເຖິງ:</span>
+                <strong class="text-rose-300">${doc.dueDate || '-'}</strong>
+              </div>
+            ` : ''}
             <div>
               <span class="opacity-70 block text-[11px]">ຜູ້ອອກເອກະສານ:</span>
               <strong>${doc.createdBy || 'Admin'}</strong>

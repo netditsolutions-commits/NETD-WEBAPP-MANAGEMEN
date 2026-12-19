@@ -586,7 +586,20 @@ const ExportService = {
         </style>
       </head>
       <body>
-        <div style="text-align: right; margin-bottom: 12px;" class="no-print">
+        <div class="no-print" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 8px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; color: #334155;">
+            <label style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600;">
+              <span>📅 ວັນທີ:</span>
+              <input type="date" id="print-date-input" value="${(doc.date || '').slice(0, 10)}" onchange="updatePrintDocDates()" style="padding: 4px 8px; border: 1px solid #94a3b8; border-radius: 5px; font-size: 12px; font-family: inherit; background: #fff; color: #0f172a;">
+            </label>
+            ${(isQuotation || isInvoice) ? `
+              <label style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: ${isInvoice ? '#dc2626' : '#0284c7'};">
+                <span>${isQuotation ? 'ກຳນົດໃຊ້ໄດ້ເຖິງ:' : 'ກຳນົດຊຳລະເຖິງ:'}</span>
+                <input type="date" id="print-due-input" value="${(doc.dueDate || doc.validUntil || '').slice(0, 10)}" onchange="updatePrintDocDates()" style="padding: 4px 8px; border: 1px solid #94a3b8; border-radius: 5px; font-size: 12px; font-family: inherit; background: #fff; color: #0f172a;">
+              </label>
+            ` : ''}
+            <span id="print-date-saved" style="display: none; color: #16a34a; font-weight: 700; font-size: 11px;">✓ ບັນທຶກແລ້ວ</span>
+          </div>
           <button onclick="window.print()" style="background: #0284c7; color: white; border: none; padding: 7px 16px; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer;">
             🖨️ ພິມເອກະສານ / ບັນທຶກເປັນ PDF
           </button>
@@ -606,12 +619,12 @@ const ExportService = {
             <div class="header-right-col">
               <div class="header-doc-title">${docTitle}</div>
               <div class="header-meta-line">ເລກທີ: <span class="doc-meta-value" style="font-family: monospace;">${doc.docNumber}</span></div>
-              <div class="header-meta-line">ວັນທີ: <span class="doc-meta-value">${doc.date}</span></div>
+              <div class="header-meta-line">ວັນທີ: <span id="doc-date-display" class="doc-meta-value">${doc.date}</span></div>
               ${isQuotation ? `
-                <div class="header-meta-line">ກຳນົດໃຊ້ໄດ້ເຖິງ: <span class="doc-meta-value" style="color: #009fe3; font-weight: bold;">${doc.dueDate || doc.validUntil || '30 ວັນ ນັບຈາກວັນສະເໜີລາຄາ'}</span></div>
+                <div class="header-meta-line">ກຳນົດໃຊ້ໄດ້ເຖິງ: <span id="doc-due-display" class="doc-meta-value" style="color: #009fe3; font-weight: bold;">${doc.dueDate || doc.validUntil || '30 ວັນ ນັບຈາກວັນສະເໜີລາຄາ'}</span></div>
               ` : (isInvoice ? `
                 <div class="header-meta-line">ອີງຕາມໃບສະເໜີລາຄາເລກທີ່: <span class="doc-meta-value">${doc.refDocId || '-'}</span></div>
-                <div class="header-meta-line">ກຳນົດຊຳລະເຖິງ: <span class="doc-meta-value" style="color: #dc2626; font-weight: bold;">${doc.dueDate || '-'}</span></div>
+                <div class="header-meta-line">ກຳນົດຊຳລະເຖິງ: <span id="doc-due-display" class="doc-meta-value" style="color: #dc2626; font-weight: bold;">${doc.dueDate || '-'}</span></div>
               ` : `
                 ${doc.refDocId ? `<div class="header-meta-line">ອີງຕາມໃບສະເໜີລາຄາເລກທີ່: <span class="doc-meta-value">${doc.refDocId}</span></div>` : ''}
                 <div class="header-meta-line">ສະຖານະ: <span class="doc-meta-value" style="color: ${doc.status === 'paid' ? '#16a34a' : '#d97706'}; font-weight: bold;">${doc.status === 'paid' ? 'ຊຳລະແລ້ວ' : 'ລໍຖ້າຊຳລະ'}</span></div>
@@ -619,6 +632,39 @@ const ExportService = {
             </div>
           </div>
         </div>
+        <script>
+          function updatePrintDocDates() {
+            var dEl = document.getElementById('print-date-input');
+            var dueEl = document.getElementById('print-due-input');
+            var dSpan = document.getElementById('doc-date-display');
+            var dueSpan = document.getElementById('doc-due-display');
+            var payload = {};
+            if (dEl && dEl.value) {
+              if (dSpan) dSpan.textContent = dEl.value;
+              payload.date = dEl.value;
+            }
+            if (dueEl) {
+              var dueVal = dueEl.value || null;
+              if (dueSpan) dueSpan.textContent = dueVal || (${isQuotation ? "'30 ວັນ ນັບຈາກວັນສະເໜີລາຄາ'" : "'-'"});
+              payload.dueDate = dueVal;
+              ${isQuotation ? 'payload.validUntil = dueVal;' : ''}
+            }
+            try {
+              if (window.opener && window.opener.db && window.opener.db.updateDocument) {
+                window.opener.db.updateDocument(${JSON.stringify(doc.id)}, payload);
+                if (window.opener.App && window.opener.App.renderCurrentView) {
+                  window.opener.App.renderCurrentView();
+                }
+                var savedEl = document.getElementById('print-date-saved');
+                if (savedEl) {
+                  savedEl.style.display = 'inline';
+                  clearTimeout(window._savedTimer);
+                  window._savedTimer = setTimeout(function() { savedEl.style.display = 'none'; }, 2000);
+                }
+              }
+            } catch (e) {}
+          }
+        <\/script>
 
         <div class="info-grid" style="grid-template-columns: 1fr;">
           <div class="info-box">
@@ -939,7 +985,14 @@ const ExportService = {
         </style>
       </head>
       <body>
-        <div style="text-align: right; margin-bottom: 12px;" class="no-print">
+        <div class="no-print" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 8px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; color: #334155;">
+            <label style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600;">
+              <span>📅 ວັນທີຈັດສົ່ງ:</span>
+              <input type="date" id="print-do-date-input" value="${(doc.date || '').slice(0, 10)}" onchange="updatePrintDeliveryDate()" style="padding: 4px 8px; border: 1px solid #94a3b8; border-radius: 5px; font-size: 12px; font-family: inherit; background: #fff; color: #0f172a;">
+            </label>
+            <span id="print-do-saved" style="display: none; color: #16a34a; font-weight: 700; font-size: 11px;">✓ ບັນທຶກແລ້ວ</span>
+          </div>
           <button onclick="window.print()" style="background: #0284c7; color: white; border: none; padding: 7px 16px; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer;">
             🖨️ ພິມໃບສົ່ງເຄື່ອງ / ບັນທຶກເປັນ PDF
           </button>
@@ -959,11 +1012,33 @@ const ExportService = {
             <div class="header-right-col">
               <div class="header-doc-title">ໃບສົ່ງເຄື່ອງ (DELIVERY ORDER)</div>
               <div class="header-meta-line">ເລກທີ: <span class="doc-meta-value" style="font-family: monospace;">${doc.docNumber}</span></div>
-              <div class="header-meta-line">ວັນທີຈັດສົ່ງ: <span class="doc-meta-value">${doc.date}</span></div>
+              <div class="header-meta-line">ວັນທີຈັດສົ່ງ: <span id="do-date-display" class="doc-meta-value">${doc.date}</span></div>
               ${doc.refDocId ? `<div class="header-meta-line">ອີງຕາມໃບສະເໜີລາຄາເລກທີ່: <span class="doc-meta-value" style="color: #009fe3; font-weight: bold;">${doc.refDocId}</span></div>` : ''}
             </div>
           </div>
         </div>
+        <script>
+          function updatePrintDeliveryDate() {
+            var dEl = document.getElementById('print-do-date-input');
+            var dSpan = document.getElementById('do-date-display');
+            if (!dEl || !dEl.value) return;
+            if (dSpan) dSpan.textContent = dEl.value;
+            try {
+              if (window.opener && window.opener.db && window.opener.db.updateDocument) {
+                window.opener.db.updateDocument(${JSON.stringify(doc.id)}, { date: dEl.value });
+                if (window.opener.App && window.opener.App.renderCurrentView) {
+                  window.opener.App.renderCurrentView();
+                }
+                var savedEl = document.getElementById('print-do-saved');
+                if (savedEl) {
+                  savedEl.style.display = 'inline';
+                  clearTimeout(window._savedTimer);
+                  window._savedTimer = setTimeout(function() { savedEl.style.display = 'none'; }, 2000);
+                }
+              }
+            } catch (e) {}
+          }
+        <\/script>
 
         <div class="info-grid">
           <div class="info-box">
@@ -1242,7 +1317,18 @@ const ExportService = {
         </style>
       </head>
       <body>
-        <div style="text-align: right; margin-bottom: 12px;" class="no-print">
+        <div class="no-print" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 8px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; color: #334155;">
+            <label style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600;">
+              <span>📅 ວັນທີສັ່ງຊື້:</span>
+              <input type="date" id="print-po-date-input" value="${(po.orderDate || po.date || '').slice(0, 10)}" onchange="updatePrintPoDates()" style="padding: 4px 8px; border: 1px solid #94a3b8; border-radius: 5px; font-size: 12px; font-family: inherit; background: #fff; color: #0f172a;">
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: #0284c7;">
+              <span>ກຳນົດສົ່ງ:</span>
+              <input type="date" id="print-po-due-input" value="${(po.expectedDate || po.dueDate || '').slice(0, 10)}" onchange="updatePrintPoDates()" style="padding: 4px 8px; border: 1px solid #94a3b8; border-radius: 5px; font-size: 12px; font-family: inherit; background: #fff; color: #0f172a;">
+            </label>
+            <span id="print-po-saved" style="display: none; color: #16a34a; font-weight: 700; font-size: 11px;">✓ ບັນທຶກແລ້ວ</span>
+          </div>
           <button onclick="window.print()" style="background: #0284c7; color: white; border: none; padding: 7px 16px; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer;">
             🖨️ ພິມໃບສັ່ງຊື້ / ບັນທຶກເປັນ PDF
           </button>
@@ -1262,11 +1348,43 @@ const ExportService = {
             <div class="header-right-col">
               <div class="header-doc-title">ໃບສັ່ງຊື້ສິນຄ້າ (PURCHASE ORDER)</div>
               <div class="header-meta-line">ເລກທີ PO: <span class="doc-meta-value" style="font-family: monospace;">${po.poNumber}</span></div>
-              <div class="header-meta-line">ວັນທີສັ່ງຊື້: <span class="doc-meta-value">${po.orderDate || po.date}</span></div>
-              <div class="header-meta-line">ກຳນົດສົ່ງ: <span class="doc-meta-value" style="color: #009fe3; font-weight: bold;">${po.expectedDate || po.dueDate || '-'}</span></div>
+              <div class="header-meta-line">ວັນທີສັ່ງຊື້: <span id="po-date-display" class="doc-meta-value">${po.orderDate || po.date}</span></div>
+              <div class="header-meta-line">ກຳນົດສົ່ງ: <span id="po-due-display" class="doc-meta-value" style="color: #009fe3; font-weight: bold;">${po.expectedDate || po.dueDate || '-'}</span></div>
             </div>
           </div>
         </div>
+        <script>
+          function updatePrintPoDates() {
+            var dEl = document.getElementById('print-po-date-input');
+            var dueEl = document.getElementById('print-po-due-input');
+            var dSpan = document.getElementById('po-date-display');
+            var dueSpan = document.getElementById('po-due-display');
+            var orderDate = dEl ? dEl.value : '';
+            var expectedDate = dueEl ? (dueEl.value || null) : null;
+            if (orderDate && dSpan) dSpan.textContent = orderDate;
+            if (dueSpan) dueSpan.textContent = expectedDate || '-';
+            try {
+              if (window.opener && window.opener.db) {
+                var poId = ${JSON.stringify(po.id)};
+                var poExists = (window.opener.db.getPurchaseOrders && window.opener.db.getPurchaseOrders().some(function(p) { return p.id === poId; }));
+                if (poExists && window.opener.db.updatePurchaseOrder) {
+                  window.opener.db.updatePurchaseOrder(poId, { orderDate: orderDate || undefined, expectedDate: expectedDate });
+                } else if (window.opener.db.updateDocument) {
+                  window.opener.db.updateDocument(poId, { date: orderDate || undefined, dueDate: expectedDate, expectedDate: expectedDate });
+                }
+                if (window.opener.App && window.opener.App.renderCurrentView) {
+                  window.opener.App.renderCurrentView();
+                }
+                var savedEl = document.getElementById('print-po-saved');
+                if (savedEl) {
+                  savedEl.style.display = 'inline';
+                  clearTimeout(window._savedTimer);
+                  window._savedTimer = setTimeout(function() { savedEl.style.display = 'none'; }, 2000);
+                }
+              }
+            } catch (e) {}
+          }
+        <\/script>
 
         <div class="info-grid">
           <div class="info-box">
@@ -1470,7 +1588,11 @@ const ExportService = {
         </style>
       </head>
       <body>
-        <div class="no-print">
+        <div class="no-print" style="display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 10px;">
+          <label style="font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;">
+            <span>📅 ວັນທີ:</span>
+            <input type="date" id="print-pos-date-input" value="${(doc.date || '').slice(0, 10)}" onchange="updatePrintPosDate()" style="padding: 2px 6px; border: 1px solid #94a3b8; border-radius: 4px; font-size: 11px; font-family: inherit;">
+          </label>
           <button class="btn-print" onclick="window.print()">🖨️ ພິມໃບບິນ Slip (${width})</button>
         </div>
 
@@ -1498,8 +1620,24 @@ const ExportService = {
           </div>
           <div class="flex-between">
             <span>ວັນທີ-ເວລາ:</span>
-            <span>${doc.date} ${new Date().toLocaleTimeString('lo-LA', { hour: '2-digit', minute: '2-digit' })}</span>
+            <span><span id="pos-date-display">${doc.date}</span> ${new Date().toLocaleTimeString('lo-LA', { hour: '2-digit', minute: '2-digit' })}</span>
           </div>
+          <script>
+            function updatePrintPosDate() {
+              var dEl = document.getElementById('print-pos-date-input');
+              var dSpan = document.getElementById('pos-date-display');
+              if (!dEl || !dEl.value) return;
+              if (dSpan) dSpan.textContent = dEl.value;
+              try {
+                if (window.opener && window.opener.db && window.opener.db.updateDocument) {
+                  window.opener.db.updateDocument(${JSON.stringify(doc.id)}, { date: dEl.value });
+                  if (window.opener.App && window.opener.App.renderCurrentView) {
+                    window.opener.App.renderCurrentView();
+                  }
+                }
+              } catch (e) {}
+            }
+          <\/script>
           <div class="flex-between">
             <span>ພະນັກງານຂາຍ:</span>
             <span>${doc.createdBy || 'Cashier'}</span>
@@ -1630,9 +1768,9 @@ const ExportService = {
     };
     const statusText = statusMap[job.status] || job.status;
 
-    const dateStr = job.createdAt ? new Date(job.createdAt).toLocaleDateString('lo-LA', {
-      year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
-    }) : new Date().toLocaleDateString('lo-LA');
+    const dateStr = job.receivedDate
+      ? String(job.receivedDate).slice(0, 10)
+      : (job.createdAt ? new Date(job.createdAt).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10));
 
     const printHtml = `
       <!DOCTYPE html>
@@ -1840,7 +1978,14 @@ const ExportService = {
         </style>
       </head>
       <body>
-        <div style="text-align: right; margin-bottom: 12px;" class="no-print">
+        <div class="no-print" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 8px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; color: #334155;">
+            <label style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600;">
+              <span>📅 ວັນທີຮັບເຄື່ອງ:</span>
+              <input type="date" id="print-job-date-input" value="${dateStr}" onchange="updatePrintJobDate()" style="padding: 4px 8px; border: 1px solid #94a3b8; border-radius: 5px; font-size: 12px; font-family: inherit; background: #fff; color: #0f172a;">
+            </label>
+            <span id="print-job-saved" style="display: none; color: #16a34a; font-weight: 700; font-size: 11px;">✓ ບັນທຶກແລ້ວ</span>
+          </div>
           <button onclick="window.print()" style="background: #0284c7; color: #fff; border: none; padding: 7px 16px; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer; font-family: inherit;">
             🖨️ ພິມໃບຮັບສ້ອມແປງ / ບັນທຶກເປັນ PDF
           </button>
@@ -1860,12 +2005,36 @@ const ExportService = {
             <div class="header-right-col">
               <div class="header-doc-title">ໃບຮັບສ້ອມແປງ & ບໍລິການໄອທີ (WORK ORDER)</div>
               <div class="header-meta-line">ເລກທີ Job: <span class="doc-meta-value" style="font-family: monospace; color: #009fe3;">${job.jobCode}</span></div>
-              <div class="header-meta-line">ວັນທີ: <span class="doc-meta-value">${dateStr}</span></div>
+              <div class="header-meta-line">ວັນທີ: <span id="job-date-display-1" class="doc-meta-value">${dateStr}</span></div>
               <div class="header-meta-line">ສະຖານະ: <span class="doc-meta-value" style="color: #009fe3; font-weight: bold;">${statusText}</span></div>
               <div class="header-meta-line">ຊ່າງຮັບຜິດຊອບ: <span class="doc-meta-value">${job.technicianName || '-'}</span></div>
             </div>
           </div>
         </div>
+        <script>
+          function updatePrintJobDate() {
+            var dEl = document.getElementById('print-job-date-input');
+            if (!dEl || !dEl.value) return;
+            var s1 = document.getElementById('job-date-display-1');
+            var s2 = document.getElementById('job-date-display-2');
+            if (s1) s1.textContent = dEl.value;
+            if (s2) s2.textContent = dEl.value;
+            try {
+              if (window.opener && window.opener.db && window.opener.db.updateItJob) {
+                window.opener.db.updateItJob(${JSON.stringify(job.id)}, { receivedDate: dEl.value });
+                if (window.opener.App && window.opener.App.renderCurrentView) {
+                  window.opener.App.renderCurrentView();
+                }
+                var savedEl = document.getElementById('print-job-saved');
+                if (savedEl) {
+                  savedEl.style.display = 'inline';
+                  clearTimeout(window._savedTimer);
+                  window._savedTimer = setTimeout(function() { savedEl.style.display = 'none'; }, 2000);
+                }
+              }
+            } catch (e) {}
+          }
+        <\/script>
 
         <div class="grid-2">
           <!-- Customer Info -->
@@ -1873,7 +2042,7 @@ const ExportService = {
             <h3>👤 ຂໍ້ມູນລູກຄ້າ / ຜູ້ສົ່ງສ້ອມ</h3>
             <div class="info-row"><span class="label">ຊື່ລູກຄ້າ:</span> <span class="val">${job.customerName || '-'}</span></div>
             <div class="info-row"><span class="label">ເບີໂທລະສັບ:</span> <span class="val">${job.customerPhone || '-'}</span></div>
-            <div class="info-row"><span class="label">ວັນທີຮັບເຄື່ອງ:</span> <span class="val">${dateStr}</span></div>
+            <div class="info-row"><span class="label">ວັນທີຮັບເຄື່ອງ:</span> <span id="job-date-display-2" class="val">${dateStr}</span></div>
             <div class="info-row"><span class="label">ສະຖານະ:</span> <span class="val" style="color: #0284c7;">${statusText}</span></div>
           </div>
 
